@@ -11,8 +11,8 @@ init_system = "openrc"
 
 [pmbootstrap]
 repository = "https://gitlab.postmarketos.org/postmarketOS/pmbootstrap.git"
-recorded_build_version = "3.10.1"
-build_commit = "26f8569c78a9964c2418b00946f89d6c5f35d1fa"
+recorded_build_version = "3.11.1"
+build_commit = "130b89d3c391596a1de9c12997b228b1e8a1f692"
 
 [pmaports]
 repository = "https://gitlab.postmarketos.org/postmarketOS/pmaports.git"
