@@ -1,38 +1,72 @@
 #!/usr/bin/env bash
-# Ubuntu VM only. Build from the committed A50 overlay; never access a phone.
+# Linux host only. Build from the committed A50 overlay; never access a phone.
 set -euo pipefail
 REPO=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
-A50=/home/radu/pdc/a50
-PMB=/home/radu/pmbootstrap
+A50_DIR=
+SOURCE_CONFIG=
+PMBOOTSTRAP_DIR=
 OUT=
 while (($#)); do
     case "$1" in
-        --a50-dir) A50=${2:?}; shift 2 ;;
-        --pmbootstrap-dir) PMB=${2:?}; shift 2 ;;
+        --a50-dir) A50_DIR=${2:?}; shift 2 ;;
+        --config) SOURCE_CONFIG=${2:?}; shift 2 ;;
+        --pmbootstrap-dir) PMBOOTSTRAP_DIR=${2:?}; shift 2 ;;
         --out) OUT=${2:?}; shift 2 ;;
         -h|--help)
-            echo 'Usage: build_a50_image.sh --out NEW_DIRECTORY [--a50-dir DIR] [--pmbootstrap-dir DIR]'
+            echo 'Usage: build_a50_image.sh --config FILE --pmbootstrap-dir DIR --out NEW_DIRECTORY'
+            echo '       --a50-dir DIR may replace --config FILE; it selects DIR/pmbootstrap.cfg.'
             exit 0 ;;
         *) echo "Unknown argument: $1" >&2; exit 1 ;;
     esac
 done
-[[ $(uname -s) == Linux ]] || { echo 'Run this inside the Ubuntu VM.' >&2; exit 1; }
+[[ -n "$PMBOOTSTRAP_DIR" ]] || { echo '--pmbootstrap-dir is required.' >&2; exit 1; }
+if [[ -n "$A50_DIR" ]]; then
+    [[ -z "$SOURCE_CONFIG" ]] || { echo 'Use either --config or --a50-dir, not both.' >&2; exit 1; }
+    SOURCE_CONFIG="$A50_DIR/pmbootstrap.cfg"
+fi
+[[ -n "$SOURCE_CONFIG" ]] || { echo '--config (or --a50-dir) is required.' >&2; exit 1; }
 [[ -n "$OUT" ]] || { echo '--out is required; choose a new release directory.' >&2; exit 1; }
+[[ $(uname -s) == Linux ]] || { echo 'Run this on the Linux build host.' >&2; exit 1; }
+[[ -f "$SOURCE_CONFIG" ]] || { echo "Config file not found: $SOURCE_CONFIG" >&2; exit 1; }
+[[ -f "$PMBOOTSTRAP_DIR/pmbootstrap.py" ]] || { echo "pmbootstrap.py not found in: $PMBOOTSTRAP_DIR" >&2; exit 1; }
 [[ ! -e "$OUT" ]] || { echo 'Output already exists; choose a new directory.' >&2; exit 1; }
-CONFIG="$A50/pmbootstrap-blade-build.cfg"
-[[ ! -e "$CONFIG" ]] || { echo "Remove/review the previous temporary config: $CONFIG" >&2; exit 1; }
+config_path() {
+    python3 - "$SOURCE_CONFIG" "$1" <<'PY'
+import configparser, pathlib, sys
+cfg = configparser.ConfigParser(interpolation=None)
+if not cfg.read(sys.argv[1]) or not cfg.has_option('pmbootstrap', sys.argv[2]):
+    raise SystemExit(f'Missing pmbootstrap configuration setting: {sys.argv[2]}')
+path = pathlib.Path(cfg['pmbootstrap'][sys.argv[2]]).expanduser()
+if not path.is_absolute():
+    raise SystemExit(f'{sys.argv[2]} must be an absolute path in the config')
+print(path.resolve())
+PY
+}
+WORK=$(config_path work)
+PORTS=$(config_path aports)
+[[ -d "$WORK" && -f "$WORK/version" ]] || {
+    echo "Work directory is not initialized: $WORK" >&2
+    printf 'Run: python3 "%s/pmbootstrap.py" -c "%s" init\n' "$PMBOOTSTRAP_DIR" "$SOURCE_CONFIG" >&2
+    exit 1
+}
+[[ -d "$PORTS/.git" || -f "$PORTS/.git" ]] || { echo "pmaports Git checkout not found: $PORTS" >&2; exit 1; }
+BUILD_TMP=$(mktemp -d)
+CONFIG="$BUILD_TMP/pmbootstrap.cfg"
+trap 'rm -f "$CONFIG"; rmdir "$BUILD_TMP"' EXIT
+echo "HERE
+echo $SOURCE_CONFIG"
 # Preflight everything before copying an overlay into the dedicated A50 checkout.
-python3 - "$REPO" "$A50" "$PMB" "$CONFIG" <<'PY'
+python3 - "$REPO" "$WORK" "$PORTS" "$PMBOOTSTRAP_DIR" "$SOURCE_CONFIG" "$CONFIG" <<'PY'
 import configparser, os, pathlib, re, shutil, subprocess, sys, tomllib
-repo, a50, pmb, output = map(pathlib.Path, sys.argv[1:])
+repo, work, ports, pmb, source_config, output = map(pathlib.Path, sys.argv[1:])
 meta = repo / 'build/a50'
 lock = tomllib.loads((meta / 'versions.lock').read_text())
 if lock['target']['device'] != 'samsung-a50' or lock['target']['channel'] != 'edge':
     raise SystemExit('Wrong build target/channel')
-if (a50 / 'work/chroot_rootfs_samsung-a50').exists():
-    raise SystemExit('A previous device rootfs exists. Use pmb-a50 shutdown, then pmb-a50 zap and select that rootfs for removal before creating a clean release.')
+if (work / 'chroot_rootfs_samsung-a50').exists():
+    raise SystemExit('A previous device rootfs exists. Run pmbootstrap shutdown and zap with your --config, selecting that rootfs for removal before creating a clean release.')
 for path, pin in ((pmb, lock['pmbootstrap']['build_commit']),
-                  (a50 / 'pmaports', lock['pmaports']['commit'])):
+                  (ports, lock['pmaports']['commit'])):
     if not re.fullmatch('[0-9a-f]{40}', pin):
         raise SystemExit(f'Unresolved Git pin for {path}')
     actual = subprocess.check_output(['git', '-C', str(path), 'rev-parse', 'HEAD'], text=True).strip()
@@ -53,20 +87,22 @@ for name in required:
     if not (overlay / name).is_file():
         raise SystemExit(f'Missing final VM port: {overlay / name}')
 covered = {str(path.relative_to(overlay)) for path in overlay.rglob('*') if path.is_file() or path.is_symlink()}
-changes = subprocess.check_output(['git', '-C', str(a50 / 'pmaports'), 'ls-files', '-m', '-o', '--exclude-standard', '-z']).decode().split('\0')
+changes = subprocess.check_output(['git', '-C', str(ports), 'ls-files', '-m', '-o', '--exclude-standard', '-z']).decode().split('\0')
 for name in filter(None, changes):
     # These are deterministic files from a previous defaults-staging run.
     generated = name.startswith('device/archived/device-samsung-a50/pdc-defaults-') or name == 'device/archived/device-samsung-a50/pdc-a50-defaults-install.py'
     if name not in covered and not generated:
         raise SystemExit(f'Uncaptured pmaports change: {name}. Save its final port in the overlay or use a clean pinned checkout.')
 cfg = configparser.ConfigParser(interpolation=None)
-cfg.read(a50 / 'pmbootstrap.cfg')
+cfg.read(source_config)
 c = cfg['pmbootstrap']
-if c.get('device') != 'samsung-a50' or c.get('ui') != 'console' or c.get('systemd') != 'never':
+print(c.get('device'))
+print(c.get('ui', 'console'))
+print(c.get('systemd'))
+if c.get('device') != 'samsung-a50' or c.get('ui', 'console') != 'console' or c.get('systemd') != 'never':
     raise SystemExit('Use the initialized A50 console/OpenRC configuration (systemd=never).')
-for key, expected in [('work', a50 / 'work'), ('aports', a50 / 'pmaports')]:
-    if pathlib.Path(c[key]).resolve() != expected.resolve():
-        raise SystemExit(f'Unexpected {key}; the A50 build must be isolated.')
+c['work'] = str(work)
+c['aports'] = str(ports)
 packages = [line.split('#', 1)[0].strip() for line in (meta / 'packages.txt').read_text().splitlines()]
 packages = [x for x in packages if x]
 if not all(re.fullmatch(r'[A-Za-z0-9][A-Za-z0-9+_.-]*', x) for x in packages):
@@ -74,7 +110,7 @@ if not all(re.fullmatch(r'[A-Za-z0-9][A-Za-z0-9+_.-]*', x) for x in packages):
 c['extra_packages'] = ','.join(dict.fromkeys(packages))
 c['ssh_keys'] = 'False'
 for src in sorted(overlay.rglob('*')):
-    dest = a50 / 'pmaports' / src.relative_to(overlay)
+    dest = ports / src.relative_to(overlay)
     if src.is_symlink():
         if dest.exists() or dest.is_symlink():
             if dest.is_dir() and not dest.is_symlink():
@@ -95,9 +131,9 @@ with output.open('x') as stream:
     cfg.write(stream)
 output.chmod(0o600)
 PY
-trap 'rm -f "$CONFIG"' EXIT
-python3 "$REPO/scripts/stage_a50_defaults.py" --repo "$REPO" --pmaports "$A50/pmaports"
-pmb() { python3 "$PMB/pmbootstrap.py" -c "$CONFIG" "$@"; }
+echo "AFTER"
+python3 "$REPO/scripts/stage_a50_defaults.py" --repo "$REPO" --pmaports "$PORTS"
+pmb() { python3 "$PMBOOTSTRAP_DIR/pmbootstrap.py" -c "$CONFIG" "$@"; }
 mkdir -p "$OUT"
 OUT=$(cd "$OUT" && pwd)
 for package in pdc-a50-sysusers pdc-a50-tmpfiles postmarketos-base linux-samsung-a50; do
@@ -109,7 +145,7 @@ fi
 pmb build --force device-samsung-a50
 pmb shutdown
 pmb install --no-sparse
-ROOTFS="$A50/work/chroot_rootfs_samsung-a50"
+ROOTFS="$WORK/chroot_rootfs_samsung-a50"
 pmb chroot --rootfs -- /bin/true
 sudo chroot "$ROOTFS" /bin/sh -c 'apk list --installed' > "$OUT/package-manifest.txt"
 sudo chroot "$ROOTFS" /bin/sh -c 'cat /etc/apk/repositories' > "$OUT/apk-repositories.txt"

@@ -15,17 +15,19 @@ A50_DIR="$HOME/phone-builds/a50"
 PMBOOTSTRAP_DIR="$HOME/src/pmbootstrap"
 A50_WORK_DIR="$A50_DIR/work"
 A50_PMAPORTS_DIR="$A50_DIR/pmaports"
+PMBOOTSTRAP_CONFIG="$A50_DIR/pmbootstrap.cfg"
 
 pmb_a50() {
   python3 "$PMBOOTSTRAP_DIR/pmbootstrap.py" \
-    -c "$A50_DIR/pmbootstrap.cfg" "$@"
+    -c "$PMBOOTSTRAP_CONFIG" "$@"
 }
 ```
 
 Keep these variables and the function in the shell used for the commands below.
-`PMBOOTSTRAP_DIR` is the pmbootstrap source checkout. The builder expects the
-A50 directory to contain `pmbootstrap.cfg`, a `pmaports` checkout and a `work`
-directory. These locations must be separate from the S9 environment.
+`PMBOOTSTRAP_DIR` is the pmbootstrap source checkout. The config file, work
+directory and pmaports checkout can be placed independently; the layout above is
+only an example. The builder reads `work` and `aports` from the config. Use an
+isolated A50 work directory and pmaports checkout, separate from the S9 environment.
 
 ## Save the final build inputs first
 
@@ -45,12 +47,22 @@ records, not repository resolver constraints. With `snapshot="unfrozen"`,
 dependencies remain rolling. The builder refuses other snapshot labels until a
 real frozen-mirror implementation is added; an archive name alone is not enough.
 
-The initialized VM config must be at `$A50_DIR/pmbootstrap.cfg`, selecting
+The config selected by `PMBOOTSTRAP_CONFIG` must select
 samsung-a50, console, systemd=never and your existing provider selections. Set
 its `work` and `aports` entries to the absolute paths represented by
 `A50_WORK_DIR` and `A50_PMAPORTS_DIR`; write the expanded paths into the INI file,
 not the shell variable names. The builder creates a temporary config, reads
 extra packages from packages.txt and disables host public-key import.
+
+On a clean machine, initialize the configured work directory before building:
+
+```bash
+pmb_a50 init
+```
+
+Keep the configured paths and select edge, samsung/a50, console and no systemd.
+The build script checks for initialized work-directory metadata; copying the
+config file or making an empty work directory is not sufficient.
 
 ## Checksums and APKBUILD copy procedure
 
@@ -106,16 +118,20 @@ Review the deletion prompts. Select removal of the A50 device rootfs; preserve
 local package/source caches you want to reuse. This removes VM build state, not
 phone data. Save any VM-only rootfs customizations into the ports/defaults first.
 
-From the repository checkout, pass the selected paths explicitly so the builder
-does not use its default locations:
+From the repository checkout, pass the selected config, pmbootstrap checkout and
+output directory explicitly. There are no VM-specific default paths:
 
 ```bash
 cd "$REPO_DIR"
 bash scripts/build_a50_image.sh \
-  --a50-dir "$A50_DIR" \
+  --config "$PMBOOTSTRAP_CONFIG" \
   --pmbootstrap-dir "$PMBOOTSTRAP_DIR" \
   --out "$A50_DIR/releases/a50-v0.1.0-candidate1"
 ```
+
+For compatibility, `--a50-dir "$A50_DIR"` can replace `--config`: it selects
+`$A50_DIR/pmbootstrap.cfg`. It does not impose a work/pmaports directory layout.
+Do not pass both options.
 
 The output directory must not already exist. The script applies the committed
 overlay to the dedicated A50 checkout, stages runtime defaults into the device

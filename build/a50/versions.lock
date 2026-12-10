@@ -16,7 +16,7 @@ build_commit = "26f8569c78a9964c2418b00946f89d6c5f35d1fa"
 
 [pmaports]
 repository = "https://gitlab.postmarketos.org/postmarketOS/pmaports.git"
-commit = "e22fb90295e76666de94dda0cf45211d69a28555"
+commit = "c1523b15f6a0c9a9df1cafce1a3e0cc985f426c7"
 overlay = "pmaports/overlays/a50"
 
 [kernel]
