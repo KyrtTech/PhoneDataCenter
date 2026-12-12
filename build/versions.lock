@@ -1,0 +1,43 @@
+# TOML. Versions recorded from the working Galaxy S9 build.
+# Empty fields are unresolved pins and must be filled before a reproducible build.
+schema_version = 1
+
+[target]
+device = "samsung-starlte"
+model = "SM-G960F"
+arch = "aarch64"
+channel = "edge"
+
+[pmbootstrap]
+repository = "https://gitlab.postmarketos.org/postmarketOS/pmbootstrap.git"
+recorded_build_version = "3.10.1"
+# Verified on the Mac. The historical Ubuntu build commit is unknown.
+local_checkout_commit = "90bb90288b2308f0024d84bc0d183690c3740048"
+build_commit = ""
+
+[pmaports]
+# Capture the origin and base commit from the Ubuntu checkout used for the build.
+repository = ""
+commit = ""
+
+[kernel]
+repository = "https://github.com/Exynos9810-LTS/android_kernel_samsung_universal9810"
+commit = "5eaa43c40667ef407f826ca2bab9552568327c23"
+package = "linux-samsung-starlte"
+package_version = "4.9.299-r3"
+# Identifies the existing console build artifact.
+reference_apk_sha256 = "318027043c1a481654de7162e638fcd5d63548a4be938fa83ccd4e9310fc8060"
+
+[initramfs]
+package = "postmarketos-initramfs"
+package_version = "3.12.0-r0"
+
+[package_repositories]
+# Use a frozen repository snapshot or a preserved package manifest.
+snapshot = ""
+
+[tools]
+thorjs = "0.3.0"
+# The notes confirm this compiler for r1. The r3 compiler pin is unresolved.
+clang_r1 = "23.1.6"
+clang_r3 = ""

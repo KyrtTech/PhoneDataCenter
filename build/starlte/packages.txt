@@ -1,0 +1,38 @@
+# Extra packages for the SM-G960F image, one Alpine package name per line.
+# Select samsung-starlte with pmbootstrap. Install the local device and kernel
+# packages and the patched initramfs using the pins in build/versions.lock.
+
+# SSH and networking. Wi-Fi DHCP uses BusyBox udhcpc from the base image.
+dropbear
+dropbear-openrc
+firmware-samsung-crownlte
+iproute2
+unudhcpd
+wpa_supplicant
+
+# Storage and filesystem tools. util-linux-misc also provides rfkill.
+e2fsprogs
+util-linux
+util-linux-misc
+
+# Containers and Compose.
+crun
+docker
+docker-cli-compose
+docker-openrc
+
+# Administration tools.
+curl
+file
+htop
+openssl
+tmux
+vim
+
+# Optional native services from the reference phone. Enable for workload images.
+# redis
+# redis-openrc
+# mariadb
+# mariadb-client
+# mariadb-openrc
+

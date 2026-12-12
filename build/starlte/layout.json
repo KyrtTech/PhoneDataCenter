@@ -1,0 +1,65 @@
+{
+  "schema_version": 1,
+  "target": {
+    "device": "samsung-starlte",
+    "model": "SM-G960F"
+  },
+  "flash_partitions": {
+    "BOOT": {
+      "reference_block_device": "/dev/sda10",
+      "image_filename": "boot.img",
+      "capacity_bytes": 57671680
+    },
+    "SYSTEM": {
+      "reference_block_device": "/dev/sda18",
+      "image_filename": "system.img",
+      "capacity_bytes": 4613734400,
+      "nested_partition_table": {
+        "type": "gpt",
+        "logical_sector_bytes": 4096,
+        "last_usable_lba": 1126394,
+        "backup_header_lba": 1126399,
+        "partitions": [
+          {
+            "number": 1,
+            "mountpoint": "/boot",
+            "gpt_name": "primary",
+            "type_guid": "c12a7328-f81f-11d2-ba4b-00a0c93ec93b",
+            "start_lba": 2048,
+            "end_lba_inclusive": 124927,
+            "sector_count": 122880,
+            "offset_bytes": 8388608,
+            "size_bytes": 503316480
+          },
+          {
+            "number": 2,
+            "mountpoint": "/",
+            "gpt_name": "primary",
+            "type_guid": "b921b045-1df0-41c3-af44-4c6f280d3fae",
+            "start_lba": 124928,
+            "end_lba_inclusive": 1126143,
+            "sector_count": 1001216,
+            "offset_bytes": 511705088,
+            "size_bytes": 4100980736,
+            "filesystem": {
+              "type": "ext4",
+              "label": "pmOS_root",
+              "block_size_bytes": 4096,
+              "block_count": 1001216
+            }
+          }
+        ]
+      }
+    },
+    "USERDATA": {
+      "reference_block_device": "/dev/sda25",
+      "initial_install_action": "preserve"
+    }
+  },
+  "build_requirements": {
+    "physical_partition_table": "preserve",
+    "fresh_image_identifiers": "Generate GPT and filesystem UUIDs and use the generated identifiers in the boot configuration.",
+    "flash_target_validation": "Resolve partitions by name and verify their capacities on the target. Block device paths are from the reference phone."
+  }
+}
+
