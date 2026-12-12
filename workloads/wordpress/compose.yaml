@@ -1,0 +1,44 @@
+services:
+  db:
+    image: mariadb:11.8
+    runtime: crun
+    network_mode: host
+    restart: unless-stopped
+    environment:
+      MARIADB_ROOT_PASSWORD: ${DB_ROOT_PASSWORD:?Required}
+      MARIADB_DATABASE: wordpress
+      MARIADB_USER: wordpress
+      MARIADB_PASSWORD: ${WP_DB_PASSWORD:?Required}
+    command:
+      - --port=13306
+      - --bind-address=127.0.0.1
+      - --innodb-buffer-pool-size=128M
+      - --max-connections=30
+    volumes:
+      - ./data/db:/var/lib/mysql
+
+  wordpress:
+    image: wordpress:php8.4-apache
+    runtime: crun
+    network_mode: host
+    restart: unless-stopped
+    depends_on:
+      - db
+    environment:
+      WORDPRESS_DB_HOST: 127.0.0.1:13306
+      WORDPRESS_DB_NAME: wordpress
+      WORDPRESS_DB_USER: wordpress
+      WORDPRESS_DB_PASSWORD: ${WP_DB_PASSWORD:?Required}
+      WORDPRESS_CONFIG_EXTRA: |
+        if (!empty($$_SERVER['HTTP_HOST'])) {
+            $$scheme = (!empty($$_SERVER['HTTPS']) && $$_SERVER['HTTPS'] !== 'off')
+                ? 'https://'
+                : 'http://';
+
+            define('WP_HOME', $$scheme . $$_SERVER['HTTP_HOST']);
+            define('WP_SITEURL', $$scheme . $$_SERVER['HTTP_HOST']);
+        }
+    volumes:
+      - ./data/html:/var/www/html
+      - ./ports.conf:/etc/apache2/ports.conf:ro
+      - ./wordpress-site.conf:/etc/apache2/sites-available/000-default.conf:ro
