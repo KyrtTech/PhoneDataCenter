@@ -6,6 +6,12 @@ G=/sys/kernel/config/usb_gadget/g1
 A=/sys/class/android_usb/android0
 DHCP_PID=/run/pdc-usb-dhcp.pid
 WARMED=/run/pdc-usb-warmed
+PDC_USB_PREFIX=172.16.42
+PDC_USB_SERIAL=starlte-usb
+PDC_USB_KERNEL_BUILD='#4-postmarketOS'
+if [ -r /etc/conf.d/pdc-usb-network ]; then
+    . /etc/conf.d/pdc-usb-network
+fi
 
 stop_dhcp() {
     if [ -f "$DHCP_PID" ]; then
@@ -36,10 +42,10 @@ bind_ncm() {
 address_and_dhcp() {
     iface=$(cat "$G/functions/ncm.usb0/ifname")
     [ "$iface" = ncm0 ]
-    /bin/busybox ip addr replace 172.16.42.1/24 dev "$iface"
+    /bin/busybox ip addr replace "$PDC_USB_PREFIX.1/24" dev "$iface"
     /bin/busybox ip link set "$iface" up
     stop_dhcp
-    nohup /usr/bin/unudhcpd -i "$iface" -s 172.16.42.1 -c 172.16.42.2 </dev/null >/run/pdc-usb-dhcp.log 2>&1 &
+    nohup /usr/bin/unudhcpd -i "$iface" -s "$PDC_USB_PREFIX.1" -c "$PDC_USB_PREFIX.2" </dev/null >/run/pdc-usb-dhcp.log 2>&1 &
     echo "$!" > "$DHCP_PID"
     sleep 1
     kill -0 "$(cat "$DHCP_PID")"
@@ -59,8 +65,8 @@ warm() {
 }
 
 setup() {
-    grep -q '#4-postmarketOS' /proc/version || {
-        echo 'USB service requires the tested r1 kernel; leaving Wi-Fi available.' >&2
+    [ "$(uname -v | cut -d ' ' -f 1)" = "$PDC_USB_KERNEL_BUILD" ] || {
+        echo 'USB service requires the configured USB kernel build; leaving Wi-Fi available.' >&2
         return 1
     }
     [ -e /sys/class/udc/10c00000.dwc3 ]
@@ -77,7 +83,7 @@ setup() {
         echo 0x0200 > "$G/bcdUSB"
         echo 0x0100 > "$G/bcdDevice"
         mkdir -p "$G/strings/0x409" "$G/configs/c.1/strings/0x409"
-        echo starlte-usb > "$G/strings/0x409/serialnumber"
+        printf '%s\n' "$PDC_USB_SERIAL" > "$G/strings/0x409/serialnumber"
         echo Samsung > "$G/strings/0x409/manufacturer"
         echo 'Galaxy S9 USB Network' > "$G/strings/0x409/product"
         echo 'Conf 1' > "$G/configs/c.1/strings/0x409/configuration"
@@ -88,7 +94,7 @@ setup() {
     fi
     rm -f "$WARMED"
     address_and_dhcp
-    echo 'USB NCM ready: phone 172.16.42.1, host DHCP 172.16.42.2'
+    printf 'USB NCM ready: phone %s.1, host DHCP %s.2\n' "$PDC_USB_PREFIX" "$PDC_USB_PREFIX"
 }
 
 counter() {

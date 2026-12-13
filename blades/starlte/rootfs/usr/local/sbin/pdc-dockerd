@@ -1,0 +1,46 @@
+#!/bin/sh
+# Docker's OpenRC service invokes this on every daemon launch.
+set -eu
+export PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+
+fail() {
+    printf 'Docker storage: %s\n' "$1" >&2
+    exit 1
+}
+
+storage=/srv/storage
+[ ! -L "$storage" ] || fail "$storage is a symlink"
+expected_source=$(awk -v path="$storage" '
+    $1 !~ /^#/ && $2 == path {
+        count++
+        if ($3 == "ext4" && $1 ~ /^UUID=[[:xdigit:]-]+$/) source = $1
+        if ($1 == "/mnt/phone-data/server-data" && $3 == "none") source = $1
+    }
+    END { if (count == 1 && source != "") print source; else exit 1 }
+' /etc/fstab) || fail "expected one configured storage entry for $storage"
+
+mounted=$(findmnt -nr -M "$storage" -o FSTYPE,OPTIONS) ||
+    fail "$storage is not mounted"
+printf '%s\n' "$mounted" | awk '
+    NR != 1 || NF != 2 || $1 != "ext4" || $2 !~ /(^|,)rw(,|$)/ { bad = 1 }
+    END { exit (NR != 1 || bad) }
+' || fail "$storage must be writable ext4"
+[ "$(stat -c %d "$storage")" != "$(stat -c %d /)" ] ||
+    fail "$storage is on the root filesystem"
+
+case "$expected_source" in
+    UUID=*)
+        [ "$(findmnt -nr -M "$storage" -o UUID,FSROOT)" = "${expected_source#UUID=} /" ] ||
+            fail "$storage does not match the configured ext4 UUID"
+        ;;
+    /mnt/phone-data/server-data)
+        # Preserve the mount layout of already provisioned blades.
+        mountpoint -q /mnt/phone-data &&
+            [ -d "$expected_source" ] &&
+            [ "$(stat -c %d:%i "$storage")" = "$(stat -c %d:%i "$expected_source")" ] ||
+            fail "$storage does not match the configured bind mount"
+        ;;
+esac
+
+[ "${1:-}" != --check-storage ] || exit 0
+exec /usr/bin/dockerd "$@"
