@@ -1,0 +1,21 @@
+#!/sbin/openrc-run
+description="Samsung S9 post-boot USB NCM networking with transmit-storm guard"
+command="/usr/local/sbin/pdc-usb-network"
+command_args="guard"
+command_background=true
+pidfile="/run/pdc-usb-guard.pid"
+output_log="/run/pdc-usb-guard.log"
+error_log="/run/pdc-usb-guard.log"
+
+depend() {
+    need localmount
+    after pdc-wifi-dhcp
+}
+
+start_pre() {
+    /usr/local/sbin/pdc-usb-network setup
+}
+
+stop_post() {
+    /usr/local/sbin/pdc-usb-network down
+}

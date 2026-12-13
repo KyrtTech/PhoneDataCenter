@@ -1,0 +1,22 @@
+#!/sbin/openrc-run
+
+description="Galaxy S9 Wi-Fi supplicant"
+supervisor=supervise-daemon
+command=/usr/sbin/wpa_supplicant
+command_args="-i wlan0 -D nl80211 -c /etc/wpa_supplicant/pdc.conf"
+output_log=/var/log/pdc-wpa.log
+error_log=/var/log/pdc-wpa.log
+
+depend() {
+    need pdc-wifi-firmware
+    before pdc-wifi-dhcp
+}
+
+start_pre() {
+    checkpath -d -m 0700 /tmp/pdc-wpa-ctrl
+    echo "Starting Wi-Fi interface" >> /var/log/pdc-wifi.log
+    ip link set wlan0 up >> /var/log/pdc-wifi.log 2>&1
+    local result=$?
+    dmesg | tail -n 100 >> /var/log/pdc-wifi.log
+    return "$result"
+}

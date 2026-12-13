@@ -1,0 +1,23 @@
+#!/sbin/openrc-run
+
+description="Set Galaxy S9 Wi-Fi firmware paths before NetworkManager"
+
+depend() {
+    need devfs
+    after bootmisc tmpfs modules udev-settle
+    before pdc-wifi networkmanager wpa_supplicant
+}
+
+start() {
+    ebegin "Configuring Galaxy S9 Wi-Fi firmware"
+    ifconfig lo 127.0.0.1 up
+    local parameters=/sys/module/dhd/parameters
+    [ -d "$parameters" ] || { eend 1 "dhd driver is unavailable"; return 1; }
+    # The Samsung driver adds chip/board suffixes to the first two base paths.
+    # Do not append a newline to the module string parameters.
+    printf '%s' /lib/firmware/postmarketos/bcmdhd_sta.bin > "$parameters/firmware_path"
+    printf '%s' /lib/firmware/postmarketos/nvram.txt > "$parameters/nvram_path"
+    printf '%s' /lib/firmware/postmarketos/bcmdhd_clm.blob > "$parameters/clm_path"
+    rfkill unblock wifi
+    eend $?
+}

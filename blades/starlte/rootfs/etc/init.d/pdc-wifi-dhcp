@@ -1,0 +1,13 @@
+#!/sbin/openrc-run
+
+description="Galaxy S9 Wi-Fi DHCP client"
+supervisor=supervise-daemon
+command=/sbin/udhcpc
+command_args="-f -i wlan0 -p /run/pdc-wifi-dhcp.pid -t 5 -T 3"
+output_log=/var/log/pdc-dhcp.log
+error_log=/var/log/pdc-dhcp.log
+
+depend() {
+    need pdc-wifi
+    provide net
+}

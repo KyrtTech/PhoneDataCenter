@@ -1,0 +1,24 @@
+{
+  "data-root": "/srv/storage/docker",
+  "storage-driver": "vfs",
+  "features": {
+    "containerd-snapshotter": false
+  },
+  "bridge": "none",
+  "iptables": false,
+  "ip6tables": false,
+  "ip-forward": false,
+  "exec-opts": [
+    "native.cgroupdriver=cgroupfs"
+  ],
+  "log-driver": "local",
+  "log-opts": {
+    "max-size": "10m",
+    "max-file": "3"
+  },
+"runtimes": {
+  "crun": {
+    "path": "/usr/bin/crun"
+  }
+}
+}
