@@ -1,0 +1,13 @@
+#!/sbin/openrc-run
+description="Clean aged files using seedfiles"
+
+depend() {
+    need localmount
+    after systemd-tmpfiles-setup
+}
+
+start() {
+    ebegin "Cleaning aged temporary files"
+    /usr/bin/seedfiles --clean
+    eend $?
+}
