@@ -1,0 +1,23 @@
+{
+  "runtimes": {
+    "crun": {
+      "path": "/usr/bin/crun"
+    }
+  },
+  "default-runtime": "crun",
+  "exec-opts": ["native.cgroupdriver=cgroupfs"],
+  "default-cgroupns-mode": "host",
+  "storage-driver": "vfs",
+  "features": {
+    "containerd-snapshotter": false
+  },
+  "bridge": "none",
+  "iptables": false,
+  "ip6tables": false,
+  "ip-forward": false,
+  "log-driver": "json-file",
+  "log-opts": {
+    "max-size": "10m",
+    "max-file": "3"
+  }
+}
