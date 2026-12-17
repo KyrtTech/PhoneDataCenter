@@ -1,0 +1,43 @@
+# Extra packages for the A50 blade image.
+# One package per line. Comments and blank lines must be ignored by the builder.
+# Device, kernel and console UI are selected through pmbootstrap.
+
+# SSH and network administration.
+dropbear
+dropbear-openrc
+iproute2
+unudhcpd
+networkmanager
+networkmanager-openrc
+wpa_supplicant
+
+# Storage, partition growth and filesystem administration.
+e2fsprogs
+e2fsprogs-extra
+parted
+util-linux
+util-linux-misc
+
+# Containers.
+docker
+docker-openrc
+docker-cli-compose
+crun
+
+# Console, dashboard and recovery reboot.
+python3
+kbd
+font-terminus
+reboot-mode
+
+# Legacy-kernel initialization tools from the A50 overlay.
+pdc-a50-sysusers
+pdc-a50-tmpfiles
+
+# Administration.
+curl
+file
+htop
+openssl
+tmux
+vim
