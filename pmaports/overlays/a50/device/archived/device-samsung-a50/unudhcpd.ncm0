@@ -1,0 +1,3 @@
+# A50 USB DHCP server; used by OpenRC, not initramfs.
+UNUDHCPD_SERVER="172.16.43.1"
+UNUDHCPD_CLIENT="172.16.43.2"

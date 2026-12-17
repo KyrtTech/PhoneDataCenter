@@ -1,0 +1,19 @@
+#!/sbin/openrc-run
+
+description="A50 outbound IPv4 routing through the USB host"
+command="/usr/bin/python3"
+command_args="-u /usr/libexec/pdc-usb-egress"
+command_background=true
+pidfile="/run/pdc-usb-egress.pid"
+output_log="/var/log/pdc-usb-egress.log"
+error_log="/var/log/pdc-usb-egress.log"
+
+depend() {
+    need localmount
+    after networkmanager rfkill unudhcpd.ncm0
+    before docker chronyd
+}
+
+start_pre() {
+    /usr/bin/python3 /usr/libexec/pdc-usb-egress --prepare
+}

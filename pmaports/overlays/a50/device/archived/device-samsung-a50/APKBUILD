@@ -1,0 +1,150 @@
+# Archived: unmaintained
+# Reference: <https://postmarketos.org/devicepkg>
+maintainer=""
+pkgname=device-samsung-a50
+pkgdesc="Samsung Galaxy A50"
+pkgver=3
+pkgrel=19
+url="https://postmarketos.org"
+license="MIT"
+arch="aarch64"
+options="!check !archcheck"
+depends="
+	firmware-samsung-a50
+	linux-samsung-a50
+	mkbootimg
+	msm-fb-refresher
+	postmarketos-base
+	postmarketos-base-downstream
+	plymouth-openrc-plugin=0.4.0_git20250822-r3
+	docker
+	docker-openrc
+	docker-cli-compose
+	crun
+	python3
+	vim
+	tmux
+	htop
+	iproute2
+	busybox
+	openrc
+	reboot-mode
+	kbd
+	font-terminus
+"
+makedepends="devicepkg-dev"
+install="device-samsung-a50.post-install device-samsung-a50.post-upgrade"
+replaces="busybox"
+source="
+	deviceinfo
+	kernel-cmdline.conf
+	initfs-hook.sh
+	pdc-a50-mount.sh
+	pdc-a50-init-functions.sh
+	pdc-a50.files
+	unudhcpd.conf
+	pdc-openrc-logging.conf
+	pdc-cgroups.conf
+	unudhcpd.ncm0
+	pdc-a50-init-functions-2nd.sh
+	pdc-a50-grow-root.sh
+	pdc-docker-daemon.json
+	pdc-a50-console.py
+	pdc-a50-console.initd
+	pdc-a50-console.confd
+	pdc-dashboard.py
+	pdc-dashboard-install.py
+	device-samsung-a50.post-install
+	device-samsung-a50.post-upgrade
+	pdc-usb-egress.py
+	pdc-usb-egress.initd
+	pdc-usb-egress.json
+	90-pdc-usb-egress.conf
+	pdc-reboot.py
+	pdc-reboot-install.py
+"
+
+build() {
+	devicepkg_build $startdir $pkgname
+}
+
+package() {
+	devicepkg_package $startdir $pkgname
+
+	install -Dm644 "$srcdir/pdc-a50-mount.sh" \
+	    "$pkgdir/usr/share/pdc-a50/mount-subpartitions.sh"
+
+	install -Dm644 "$srcdir/pdc-a50-init-functions.sh" \
+	    "$pkgdir/usr/share/pdc-a50/init-functions.sh"
+
+	install -Dm644 "$srcdir/pdc-a50.files" \
+	    "$pkgdir/etc/mkinitfs/files/99-pdc-a50.files"
+
+	install -Dm644 "$srcdir/pdc-a50.files" \
+	    "$pkgdir/etc/mkinitfs/files-extra/99-pdc-a50.files"
+
+	install -Dm644 "$srcdir/unudhcpd.conf" \
+    "$pkgdir/etc/unudhcpd.conf"
+	
+	install -Dm644 "$srcdir/pdc-openrc-logging.conf" \
+    "$pkgdir/etc/rc.conf.d/99-pdc-logging.conf"
+
+	install -Dm644 "$srcdir/pdc-cgroups.conf" \
+    "$pkgdir/etc/rc.conf.d/99-pdc-cgroups.conf"
+	install -Dm644 "$srcdir/unudhcpd.ncm0" "$pkgdir/etc/conf.d/unudhcpd.ncm0"
+	install -Dm644 "$srcdir/pdc-a50-init-functions-2nd.sh" "$pkgdir/usr/share/pdc-a50/init-functions-2nd.sh"
+	install -Dm644 "$srcdir/pdc-a50-grow-root.sh" "$pkgdir/usr/share/pdc-a50/grow-root.sh"
+
+	install -Dm644 "$srcdir/pdc-docker-daemon.json" \
+	    "$pkgdir/etc/docker/daemon.json"
+
+	install -d "$pkgdir/etc/runlevels/default"
+	ln -sf /etc/init.d/docker \
+	    "$pkgdir/etc/runlevels/default/docker"
+	install -Dm755 "$srcdir/pdc-a50-console.py" "$pkgdir/usr/libexec/pdc-a50-console"
+	install -Dm755 "$srcdir/pdc-a50-console.initd" "$pkgdir/etc/init.d/pdc-a50-console"
+	install -Dm644 "$srcdir/pdc-a50-console.confd" "$pkgdir/etc/conf.d/pdc-a50-console"
+	install -d "$pkgdir/etc/runlevels/default"
+	ln -sf /etc/init.d/pdc-a50-console "$pkgdir/etc/runlevels/default/pdc-a50-console"
+	install -Dm755 "$srcdir/pdc-dashboard.py" "$pkgdir/usr/libexec/pdc-dashboard"
+	install -Dm755 "$srcdir/pdc-dashboard-install.py" "$pkgdir/usr/libexec/pdc-dashboard-install"
+	install -Dm755 "$srcdir/pdc-usb-egress.py" "$pkgdir/usr/libexec/pdc-usb-egress"
+	install -Dm755 "$srcdir/pdc-usb-egress.initd" "$pkgdir/etc/init.d/pdc-usb-egress"
+	install -Dm644 "$srcdir/pdc-usb-egress.json" "$pkgdir/etc/pdc-usb-egress.json"
+	install -Dm644 "$srcdir/90-pdc-usb-egress.conf" "$pkgdir/etc/NetworkManager/conf.d/90-pdc-usb-egress.conf"
+	install -d "$pkgdir/etc/runlevels/default"
+	ln -sf /etc/init.d/pdc-usb-egress "$pkgdir/etc/runlevels/default/pdc-usb-egress"
+	install -Dm755 "$srcdir/pdc-reboot.py" "$pkgdir/usr/libexec/pdc-reboot"
+	install -Dm755 "$srcdir/pdc-reboot-install.py" "$pkgdir/usr/libexec/pdc-reboot-install"
+	install -d "$pkgdir/usr/sbin"
+	ln -sf ../libexec/pdc-reboot "$pkgdir/usr/sbin/reboot"
+}
+
+sha512sums="
+0beed1089b2966584cc07d0646ccf9d1233d27129f132b5192fbedcad6795de5386fd87fa3fd5ebf0f0450ea5cad2673214c76153e2bfed537bfad103591ebc5  deviceinfo
+2a8f06f59ed3b250c4dcd69e0bedb64efb039c4ba2d09d7d5350804559587261bc5c45a29c2c9025f76e06262cc6d6cff2d398228a1fe1d8e8c152a2f4340e76  kernel-cmdline.conf
+e944629da491f6fff12c30d4c2bf4736ac7d139d4f924b7f91ac8bc7b89794e7971898e450794cb0c1987489491b9d3b056e32c2f92ad102be5117e8e3ac928a  initfs-hook.sh
+cae7b67cd5251b02960fc4026dfd33523ce537d53880a6117776806a52e2137ba379272bc9e06beabc134ee4181cfba66c55b169b7ae7fb9d0d1107bd0dcc492  pdc-a50-mount.sh
+77bd02cb29f0189cffed1cb389a0b8e189247b2aca9a41290a9b1b4b63aedf3d13a2ca893d4e073b1f459c725695c4278b648dd0fa85ebeb1dc0af673e2e8623  pdc-a50-init-functions.sh
+11c69840352d53fa82f9e25c0122019030d526a2ce2c6df686ddb4f354128d9c019888777681890d11750d0d5ae8e8292f373ad9a01307d71743627e3729b17d  pdc-a50.files
+2e82b4864ad6b99595bb1ffb830fc51f72ca18723d8ad7f9f755033b206d912d22e8cb68f5823345f2bb4e0824c9160a3e6974f6a64eeeffd3e1c13094658c8d  unudhcpd.conf
+bb76dc4959c3993e733bbdef03900ccd77bcfe967174fbd295f7148cd02cd2b9b729b39bac0dc8dd8fbf177e7a2f8c65dc3835a6ece3cb04bef47721e3de013f  pdc-openrc-logging.conf
+b551460a22574896e98a48e614416d5227f54d39777c7f0680cee996386160703aec60bef472771c3a396925cbdf17b9026d30c854d4390687bc930163549b1a  pdc-cgroups.conf
+7624a741fab326478ace56f30c9b433fad8a0f19a64649ca9b2f090534bb080f76e42064240c753fd464872a5574d0e40b1e701ea9edb78d6676b65791ef141b  unudhcpd.ncm0
+351dc8b25c882958fd8297e335f355a2497586f14aaf4a48c9e259e9ea2b981a8bb6e37487545087672b2acb99d3ba9ffa0bd70fdf8ac14b666acea560428220  pdc-a50-init-functions-2nd.sh
+e452432681c85e304972259e2bc52891376ea07327fc90a5e1c77f14604b9a45a5510fa691c81f996f9302e72d4ec0c566d0b8c659709b513cf359020ca96ee4  pdc-a50-grow-root.sh
+72b3e138d5374affb9365a50348015a441ab292bf25ca8d856b8d47cfc8df683d0b0edf4bfe0097cb860806acdd00ec9d031a2693b7e8f8b667f1165c39be074  pdc-docker-daemon.json
+531952728e39227db7127b6e992629af2fc3e27c5be7c91e62c5dcfa3e463c08f0ee08f51a5cee124d8646bbfa157377921bd7644e1bc9ae53497a6073151bd2  pdc-a50-console.py
+4bab9d9a071017687a128e3863aad1baf236d6387f84b278c6e4c5e48a23e6fe8a375ce3e1077d8ae476bc6e0741ec404dc4d0a469c5819d5c92fc708319e5ac  pdc-a50-console.initd
+89fa02ed75b1486dd5a19a139ed0cc59ab5f989f2a08d2eff0e164a974312cd6dbae5c8803eaa07a00f5dd050db9d60c374721f5f4395e975db201416e267366  pdc-a50-console.confd
+c8a0b4e43807487e55cb91d791cd62c83537c48a28a2f279c622fc33afd7398afcf5327a259f52e3222a081f7a38259435927032903c0c366240ada556cbf7e2  pdc-dashboard.py
+fa3cc9f0d0bcd390bfb67c4adcb9f44ed0340d7c0588e0ebd10fb936fbff908918f69a2fd2ffb13054e9cea34007032eb876291009b70283f2d5922915906e40  pdc-dashboard-install.py
+4d3c2ee144b1950f808bb92b0643ab493ecbe878e582f876058a5389fa134d6b049a6c27f06f111f0c0f01ef4349ab3d14428299a2d9e36710f7e54ff88c52cf  device-samsung-a50.post-install
+4d3c2ee144b1950f808bb92b0643ab493ecbe878e582f876058a5389fa134d6b049a6c27f06f111f0c0f01ef4349ab3d14428299a2d9e36710f7e54ff88c52cf  device-samsung-a50.post-upgrade
+3ddad509784aa4c391d17d02f454f2f35b3ccfeb8bf01df93be6fc54dd65c2d14bcc960719d479ec34d5a4d221deef6820121ec5907b2b51cd7a4778d8128383  pdc-usb-egress.py
+e6894df2ac475c638bf59fdec8c7e29828eba4951b0383c94ea411a1225f752af7d4804996f60cc560a94b5d43f6879e336cd458e113ed16f0a5ae813b31c26d  pdc-usb-egress.initd
+fcd8eac6debed8b3cac94f43886489580583c1da3467ec7ab5a65a1e72097b1d35530219c98a86eda43b5121063aef47be0797e6b11191c2f3d5ff6615376930  pdc-usb-egress.json
+fe1fd67992cb6772e5933820cc859900f0834351f2709e36efb7fa6852ffd56fbf49c02284e08b17482813d669fc5cbdcc26f2c77ade21aedd971f8e67614d22  90-pdc-usb-egress.conf
+e1ef8856e7225054731a0a311ae2328c4ab894d46c11e845b03e875b811f58998d93286d4ea44c69f6d8b2f350d455fd208245f595546f8f7aad8bf31bd41568  pdc-reboot.py
+badd94b6ebbad65c5d44bbc8e79367f431ae309666b7448288625da4b60488e634ed663e525f76bb01abc00bd78c7cf70a0a2ea85394233796f722ee4af04b3e  pdc-reboot-install.py
+"
