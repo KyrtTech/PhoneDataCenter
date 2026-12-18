@@ -1,0 +1,95 @@
+--- a/drivers/video/fbdev/exynos/dpu20/decon_core.c
++++ b/drivers/video/fbdev/exynos/dpu20/decon_core.c
+@@ -21,6 +21,7 @@
+ #include <linux/clk-provider.h>
+ #include <linux/console.h>
+ #include <linux/dma-buf.h>
++#include <linux/slab.h>
+ #if defined(CONFIG_SUPPORT_LEGACY_ION)
+ #include <linux/exynos_ion.h>
+ #include <linux/ion.h>
+@@ -3340,6 +3341,45 @@
+ 		framebuffer_release(win->fbinfo);
+ }
+ 
++/* Keep a CPU mapping independently of the scanout buffer bookkeeping. */
++struct decon_fb_cpu_mapping {
++	struct dma_buf *buf;
++	void *vaddr;
++};
++
++static void decon_fb_cpu_mapping_release(void *data)
++{
++	struct decon_fb_cpu_mapping *mapping = data;
++
++	dma_buf_vunmap(mapping->buf, mapping->vaddr);
++	dma_buf_put(mapping->buf);
++}
++
++static void *decon_fb_cpu_map(struct device *dev, struct dma_buf *buf)
++{
++	struct decon_fb_cpu_mapping *mapping;
++	void *vaddr;
++	int ret;
++
++	mapping = devm_kzalloc(dev, sizeof(*mapping), GFP_KERNEL);
++	if (!mapping)
++		return ERR_PTR(-ENOMEM);
++
++	vaddr = dma_buf_vmap(buf);
++	if (IS_ERR_OR_NULL(vaddr))
++		return vaddr ? vaddr : ERR_PTR(-ENOMEM);
++
++	/* Keep the allocation alive even if scanout drops its reference. */
++	get_dma_buf(buf);
++	mapping->buf = buf;
++	mapping->vaddr = vaddr;
++	ret = devm_add_action_or_reset(dev, decon_fb_cpu_mapping_release, mapping);
++	if (ret)
++		return ERR_PTR(ret);
++
++	return vaddr;
++}
++
+ static int decon_fb_alloc_memory(struct decon_device *decon, struct decon_win *win)
+ {
+ 	struct decon_lcd *lcd_info = decon->lcd_info;
+@@ -3389,7 +3429,6 @@
+ 		goto err_share_dma_buf;
+ 	}
+ 
+-	vaddr = ion_map_kernel(decon->ion_client, handle);
+ #else
+ 	buf = ion_alloc_dmabuf("ion_system_heap", (size_t)size, 0);
+ 	if (IS_ERR(buf)) {
+@@ -3397,22 +3436,19 @@
+ 		goto err_share_dma_buf;
+ 	}
+ 
+-	vaddr = dma_buf_vmap(buf);
+-	if (IS_ERR_OR_NULL(vaddr)) {
+-		dev_err(decon->dev, "dma_buf_vmap() failed\n");
++#endif
++
++	/* fbcon draws as soon as register_framebuffer() is called. */
++	vaddr = decon_fb_cpu_map(decon->dev, buf);
++	if (IS_ERR(vaddr)) {
++		dev_err(decon->dev, "persistent framebuffer mapping failed: %ld\n",
++			PTR_ERR(vaddr));
+ 		goto err_map;
+ 	}
+-#endif
+ 
+ 	memset(vaddr, 0x00, size);
+-
+ 	fbi->screen_base = vaddr;
+-
+-#if !defined(CONFIG_SUPPORT_LEGACY_ION)
+-	dma_buf_vunmap(buf, vaddr);
+-#endif
+-
+-	fbi->screen_base = NULL;
++	fbi->screen_size = fbi->fix.smem_len;
+ 
+ 	win->dma_buf_data[1].fence = NULL;
+ 	win->dma_buf_data[2].fence = NULL;

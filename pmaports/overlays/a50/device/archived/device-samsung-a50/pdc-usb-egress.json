@@ -1,0 +1,8 @@
+{
+  "interface": "ncm0",
+  "address_config": "/etc/conf.d/unudhcpd.ncm0",
+  "prefix_length": 24,
+  "route_metric": 10,
+  "dns_servers": ["1.1.1.1", "9.9.9.9"],
+  "poll_interval": 3
+}
