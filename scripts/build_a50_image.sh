@@ -98,8 +98,8 @@ cfg.read(source_config)
 c = cfg['pmbootstrap']
 print(c.get('device'))
 print(c.get('ui', 'console'))
-print(c.get('systemd'))
-if c.get('device') != 'samsung-a50' or c.get('ui', 'console') != 'console' or c.get('systemd') != 'never':
+print(c.get('service_manager'))
+if c.get('device') != 'samsung-a50' or c.get('ui', 'console') != 'console' or c.get('service_manager') != 'openrc':
     raise SystemExit('Use the initialized A50 console/OpenRC configuration (systemd=never).')
 c['work'] = str(work)
 c['aports'] = str(ports)
@@ -131,12 +131,11 @@ with output.open('x') as stream:
     cfg.write(stream)
 output.chmod(0o600)
 PY
-echo "AFTER"
 python3 "$REPO/scripts/stage_a50_defaults.py" --repo "$REPO" --pmaports "$PORTS"
 pmb() { python3 "$PMBOOTSTRAP_DIR/pmbootstrap.py" -c "$CONFIG" "$@"; }
 mkdir -p "$OUT"
 OUT=$(cd "$OUT" && pwd)
-for package in pdc-a50-sysusers pdc-a50-tmpfiles postmarketos-base linux-samsung-a50; do
+for package in pdc-a50-sysusers pdc-a50-tmpfiles plymouth-openrc-plugin postmarketos-base linux-samsung-a50; do
     pmb build --force "$package"
 done
 if [[ -f "$REPO/pmaports/overlays/a50/main/postmarketos-initramfs/APKBUILD" ]]; then
