@@ -1,0 +1,27 @@
+#!/sbin/openrc-run
+
+description="Prepare PTY devices for SSH sessions"
+
+depend() {
+    need devfs
+    after udev-settle udev-postmount
+    before dropbear sshd
+}
+
+start() {
+    ebegin "Preparing PTY devices"
+
+    if [ ! -c /dev/pts/ptmx ]; then
+        eend 1 "devpts is not ready"
+        return 1
+    fi
+
+    chmod 0666 /dev/pts/ptmx &&
+        ln -sfn pts/ptmx /dev/ptmx
+
+    eend $?
+}
+
+stop() {
+    return 0
+}
