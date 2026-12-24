@@ -1,0 +1,24 @@
+# A50-local replacement for esystemd-sysusers and its OpenRC service.
+pkgname=pdc-a50-sysusers
+pkgver=0.7.5
+pkgrel=1
+pkgdesc="A50 legacy-kernel sysusers implementation"
+url="https://github.com/cromerc/opensysusers"
+arch="aarch64"
+license="BSD-2-Clause"
+depends="shadow openrc esystemd"
+options="!check"
+source="
+    opensysusers-$pkgver.tar.gz::https://github.com/cromerc/opensysusers/archive/refs/tags/$pkgver.tar.gz
+    systemd-sysusers
+"
+builddir="$srcdir/opensysusers-$pkgver"
+
+package() {
+    install -Dm755 "$builddir/sysusers" "$pkgdir/usr/bin/systemd-sysusers"
+    install -Dm755 "$srcdir/systemd-sysusers" "$pkgdir/etc/init.d/systemd-sysusers"
+}
+sha512sums="
+132012f7f0c2d5e11a82eef140e8fd1be705faf26061b66f0647213f3a4a5fada7a6703442cb424082117ccff56aa2e4b9b4041ab8ef3c1b6fd9fe2420eb2bb5  opensysusers-0.7.5.tar.gz
+89216553f97018c23c971b3f575021c7f0a2b4a3b654ffde064ad4c9bd9a1c4d5f09aea21d9b8dd7954927d9b584c3e53b2f867b4e3e1e8d8572a7de453c7f62  systemd-sysusers
+"

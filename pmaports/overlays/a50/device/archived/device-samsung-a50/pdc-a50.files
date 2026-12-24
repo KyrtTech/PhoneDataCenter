@@ -1,0 +1,8 @@
+# Remap the upstream source first, avoiding duplicate /init_functions.sh entries.
+/usr/share/initramfs/init_functions.sh:/init_functions.upstream.sh
+/usr/share/pdc-a50/init-functions.sh:/init_functions.sh
+/usr/share/pdc-a50/mount-subpartitions.sh:/pdc-a50/mount-subpartitions.sh
+/etc/unudhcpd.conf
+/usr/share/initramfs/init_functions_2nd.sh:/init_functions_2nd.upstream.sh
+/usr/share/pdc-a50/init-functions-2nd.sh:/init_functions_2nd.sh
+/usr/share/pdc-a50/grow-root.sh:/pdc-a50/grow-root.sh

@@ -1,0 +1,43 @@
+# TOML. Build inputs for the Samsung Galaxy A50.
+# Builds must reject unresolved REPLACE_ values.
+schema_version = 1
+
+[target]
+device = "samsung-a50"
+model = "SM-A505FN"
+arch = "aarch64"
+channel = "edge"
+init_system = "openrc"
+
+[pmbootstrap]
+repository = "https://gitlab.postmarketos.org/postmarketOS/pmbootstrap.git"
+recorded_build_version = "3.11.1"
+build_commit = "130b89d3c391596a1de9c12997b228b1e8a1f692"
+
+[pmaports]
+repository = "https://gitlab.postmarketos.org/postmarketOS/pmaports.git"
+commit = "c1523b15f6a0c9a9df1cafce1a3e0cc985f426c7"
+overlay = "pmaports/overlays/a50"
+
+[kernel]
+repository = "https://github.com/FreshROMs/android_kernel_samsung_exynos9610_mint"
+commit = "7f72a8b689677562f028d78b2e91bd79277a0aba"
+package = "linux-samsung-a50"
+package_version = "linux-samsung-a50-4.14.194-r9"
+config = "config-samsung-a50.aarch64"
+
+[device_package]
+package = "device-samsung-a50"
+package_version = "device-samsung-a50-3-r19"
+
+[initramfs]
+package = "postmarketos-initramfs"
+package_version = "postmarketos-initramfs-3.12.9-r0"
+
+[package_repositories]
+snapshot = "unfrozen"
+package_manifest = "build/a50/package-manifest.txt"
+
+[tools]
+compiler = "gcc6"
+compiler_package_version = "9999-r15"

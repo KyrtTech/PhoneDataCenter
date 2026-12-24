@@ -1,0 +1,32 @@
+[pmbootstrap]
+aports = /home/radu/pdc/a50/pmaports
+work = /home/radu/pdc/a50/work
+
+device = samsung-a50
+kernel = stable
+ui = console
+ui_extras = False
+systemd = never
+
+hostname = a50-blade
+user = user
+locale = C.UTF-8
+timezone = Europe/Bucharest
+
+boot_size = 512
+extra_space = 0
+
+jobs = 4
+ccache_size = 5G
+build_default_device_arch = True
+build_pkgs_on_install = True
+
+ssh_keys = False
+sudo_timer = True
+is_default_channel = False
+
+extra_packages = dropbear,dropbear-openrc,iproute2,unudhcpd,networkmanager,networkmanager-openrc,wpa_supplicant,e2fsprogs,e2fsprogs-extra,parted,util-linux,util-linux-misc,docker,docker-openrc,docker-cli-compose,crun,python3,kbd,font-terminus,reboot-mode,pdc-a50-sysusers,pdc-a50-tmpfiles,curl,file,htop,openssl,tmux,vim
+
+[providers]
+
+[mirrors]

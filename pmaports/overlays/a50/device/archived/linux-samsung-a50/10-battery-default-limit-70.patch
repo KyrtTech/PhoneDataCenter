@@ -1,0 +1,11 @@
+--- a/drivers/battery_v2/sec_battery.c
++++ b/drivers/battery_v2/sec_battery.c
+@@ -6978,7 +6978,7 @@
+ 	battery->batt_asoc = 100;
+ 	battery->health_change = false;
+ 
+-	battery->batt_full_capacity = 0;
++	battery->batt_full_capacity = 70;
+ 	battery->usb_slow_chg = false;
+ 
+ 	/* Check High Voltage charging option for wireless charging */

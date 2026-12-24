@@ -1,0 +1,2 @@
+# Check for visible framebuffer changes once per second.
+refresh_interval=1

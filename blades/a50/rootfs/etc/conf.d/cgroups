@@ -1,0 +1,6 @@
+# OpenRC 0.64.3: legacy controllers for the downstream A50 kernel.
+rc_cgroup_mode="legacy"
+rc_controller_cgroups="YES"
+# In legacy mode, this list EXCLUDES these controllers from cgroup v1 mounts.
+# Samsung's schedtune hierarchy cannot support Docker's nested cgroups.
+rc_cgroup_controllers="schedtune"

@@ -1,0 +1,46 @@
+# A50-local replacement; retain existing OpenRC service names/order.
+pkgname=pdc-a50-tmpfiles
+pkgver=1.7.2
+pkgrel=3
+pkgdesc="A50 legacy-kernel tmpfiles implementation"
+url="https://codeberg.org/Gardenhouse/seedfiles"
+arch="aarch64"
+license="GPL-3.0-or-later"
+subpackages="$pkgname-doc"
+depends="openrc esystemd"
+makedepends="meson samurai pkgconf acl-dev libcap-dev"
+options="pmb:cross-native"
+source="
+    seedfiles-$pkgver.tar.gz::https://codeberg.org/Gardenhouse/seedfiles/archive/v$pkgver.tar.gz
+    systemd-tmpfiles-setup
+    systemd-tmpfiles-setup-dev
+    systemd-tmpfiles-setup-dev-early
+    systemd-tmpfiles-clean
+"
+builddir="$srcdir/seedfiles"
+
+build() {
+    meson setup --prefix=/usr --libdir=lib --buildtype=plain \
+        -Ddefault_configs=disabled build
+    meson compile -C build
+}
+
+check() {
+    meson test -C build --print-errorlogs
+}
+
+package() {
+    DESTDIR="$pkgdir" meson install -C build
+    ln -s seedfiles "$pkgdir/usr/bin/systemd-tmpfiles"
+    local service
+    for service in systemd-tmpfiles-setup systemd-tmpfiles-setup-dev systemd-tmpfiles-setup-dev-early systemd-tmpfiles-clean; do
+        install -Dm755 "$srcdir/$service" "$pkgdir/etc/init.d/$service"
+    done
+}
+sha512sums="
+d95246f919a467301f20def26deb68e8cc282110ff40d625272fd6b412f254aae447e7e5f393e4cac97840b4d156c51906f28094c4f75dde559cb5461a7a902d  seedfiles-1.7.2.tar.gz
+e5e12fb3572ab4a1af4795cc0dbf9bb70567296b91b63551a2d3bf32ccacd7a33ee79c4e1c50b544ef025716f0d1d9f84ece4008904fd462fecee43b0c3a4104  systemd-tmpfiles-setup
+46169b0bb4d1e51b85126c546921821eb100a56074bfffeb1ba7467d868cba3093f025410c99696ee7e3bad814479dfcfd5379173c4e8dea380daaf204014d78  systemd-tmpfiles-setup-dev
+915606cd404a323d7b9c876e8d27707a499e6fb4d19c98b35c270fea2f96032d4e7cac4ec8100e9efc65bc878962afbaa23f97dd32538310f612a05c39712ade  systemd-tmpfiles-setup-dev-early
+2f9754b54714cf9780d539b297b707c959aee6046252ee7556e90e66194814c2a9f1bdef98480b6d932672db12d1f4a1e91a36d4afd31961bae6b41df7a8284b  systemd-tmpfiles-clean
+"

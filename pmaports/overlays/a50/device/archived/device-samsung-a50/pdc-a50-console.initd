@@ -1,0 +1,21 @@
+#!/sbin/openrc-run
+
+description="A50 framebuffer console refresh and blanking suppression"
+command="/usr/bin/python3"
+command_args="-u /usr/libexec/pdc-a50-console --interval ${refresh_interval:-1}"
+command_background=true
+pidfile="/run/pdc-a50-console.pid"
+output_log="/var/log/pdc-a50-console.log"
+error_log="/var/log/pdc-a50-console.log"
+
+depend() {
+    need localmount
+    after udev-settle udev-trigger
+}
+
+start_pre() {
+    if [ -x /etc/init.d/msm-fb-refresher ] &&
+        rc-service msm-fb-refresher status >/dev/null 2>&1; then
+        rc-service msm-fb-refresher stop || return 1
+    fi
+}

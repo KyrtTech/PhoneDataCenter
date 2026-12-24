@@ -1,0 +1,73 @@
+{
+  "schema_version": 1,
+  "target": {
+    "device": "samsung-a50",
+    "model": "SM-A505FN",
+    "arch": "aarch64"
+  },
+  "flash_partitions": {
+    "BOOT": {
+      "reference_block_device": "/dev/sda14",
+      "image_filename": "boot.img",
+      "initial_install_action": "flash"
+    },
+    "USERDATA": {
+      "reference_block_device": "/dev/sda32",
+      "reference_capacity_bytes": 120280055808,
+      "image_filename": "samsung-a50.img",
+      "initial_install_action": "flash",
+      "image_format": "raw",
+      "nested_partition_table": {
+        "type": "gpt",
+        "logical_sector_bytes": 4096,
+        "partitions": [
+          {
+            "number": 1,
+            "mountpoint": "/boot",
+            "type_guid": "c12a7328-f81f-11d2-ba4b-00a0c93ec93b",
+            "start_lba": 2048,
+            "end_lba_inclusive": 124927,
+            "sector_count": 122880,
+            "offset_bytes": 8388608,
+            "size_bytes": 503316480
+          },
+          {
+            "number": 2,
+            "mountpoint": "/",
+            "type_guid": "b921b045-1df0-41c3-af44-4c6f280d3fae",
+            "start_lba": 124928,
+            "offset_bytes": 511705088,
+            "initial_size_policy": "calculated_from_rootfs_contents",
+            "filesystem": {
+              "type": "ext4",
+              "label": "pmOS_root"
+            },
+            "first_boot_growth": {
+              "enabled": true,
+              "grow_to": "remaining_USERDATA_capacity",
+              "preserve_start_offset": true,
+              "relocate_backup_gpt": true,
+              "refresh_loop_mapping": true,
+              "resize_filesystem": true
+            }
+          }
+        ]
+      }
+    },
+    "RECOVERY": {
+      "initial_install_action": "preserve"
+    }
+  },
+  "usb_network": {
+    "interface": "ncm0",
+    "blade_address": "172.16.43.1",
+    "gateway_address": "172.16.43.2",
+    "prefix_length": 24
+  },
+  "build_requirements": {
+    "physical_partition_table": "preserve",
+    "fresh_image_identifiers": "Generate filesystem and GPT identifiers during image creation.",
+    "flash_target_validation": "Resolve BOOT and USERDATA by partition name and verify their capacities. Reference block paths are specific to the recorded phone.",
+    "root_growth": "Grow the nested root partition and filesystem inside USERDATA; do not resize the Samsung disk partition table."
+  }
+}
