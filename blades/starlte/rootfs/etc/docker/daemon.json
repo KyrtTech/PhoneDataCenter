@@ -16,9 +16,10 @@
     "max-size": "10m",
     "max-file": "3"
   },
-"runtimes": {
-  "crun": {
+  "default-runtime": "crun",
+  "runtimes": {
+   "crun": {
     "path": "/usr/bin/crun"
+   }
   }
-}
 }
