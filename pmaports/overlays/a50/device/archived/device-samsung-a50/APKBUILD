@@ -4,7 +4,7 @@ maintainer=""
 pkgname=device-samsung-a50
 pkgdesc="Samsung Galaxy A50"
 pkgver=3
-pkgrel=19
+pkgrel=20
 url="https://postmarketos.org"
 license="MIT"
 arch="aarch64"
@@ -62,6 +62,7 @@ source="
 	90-pdc-usb-egress.conf
 	pdc-reboot.py
 	pdc-reboot-install.py
+	pdc-pty.initd
 "
 
 build() {
@@ -118,6 +119,13 @@ package() {
 	install -Dm755 "$srcdir/pdc-reboot-install.py" "$pkgdir/usr/libexec/pdc-reboot-install"
 	install -d "$pkgdir/usr/sbin"
 	ln -sf ../libexec/pdc-reboot "$pkgdir/usr/sbin/reboot"
+
+        install -Dm755 "$srcdir/pdc-pty.initd" \
+            "$pkgdir/etc/init.d/pdc-pty"
+
+        install -d "$pkgdir/etc/runlevels/default"
+	ln -sf /etc/init.d/pdc-pty \
+            "$pkgdir/etc/runlevels/default/pdc-pty"
 }
 
 sha512sums="
@@ -147,4 +155,5 @@ fcd8eac6debed8b3cac94f43886489580583c1da3467ec7ab5a65a1e72097b1d35530219c98a86ed
 fe1fd67992cb6772e5933820cc859900f0834351f2709e36efb7fa6852ffd56fbf49c02284e08b17482813d669fc5cbdcc26f2c77ade21aedd971f8e67614d22  90-pdc-usb-egress.conf
 e1ef8856e7225054731a0a311ae2328c4ab894d46c11e845b03e875b811f58998d93286d4ea44c69f6d8b2f350d455fd208245f595546f8f7aad8bf31bd41568  pdc-reboot.py
 badd94b6ebbad65c5d44bbc8e79367f431ae309666b7448288625da4b60488e634ed663e525f76bb01abc00bd78c7cf70a0a2ea85394233796f722ee4af04b3e  pdc-reboot-install.py
+e9fe7686ddab911867cf711f8c784de2573ef1a4c008ab6663513db4712843a6bdf1d0ddcfb4f1f6eb04d163f77e42d3f649fbc8cc9b75b0cd1329f64ad830de  pdc-pty.initd
 "
