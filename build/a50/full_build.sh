@@ -38,7 +38,7 @@ get_toml_value() {
 echo 
 mkdir -p "$BUILD_ROOT"
 
-git clone --branch a50 --single-branch \
+git clone \
   https://github.com/KyrtTech/PhoneDataCenter.git "$REPO_DIR"
 
 cd "$REPO_DIR"
